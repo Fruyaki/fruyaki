@@ -1,0 +1,4 @@
+project_id = "fruyaki"
+
+[functions.personal]
+verify_jwt = false
