@@ -38,7 +38,12 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Preparar la tienda
-        run: npm run build
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLIC_KEY" ]; then
+            echo "Falta la configuración pública de Supabase."
+            exit 1
+          fi
+          npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLIC_KEY: ${{ vars.VITE_SUPABASE_PUBLIC_KEY }}
