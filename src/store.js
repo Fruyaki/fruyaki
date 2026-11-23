@@ -79,7 +79,7 @@ export function cartForm(state) {
   if (!items.length) return '<p>Tu carrito está vacío.</p>';
   return `<div class="cart-lines">${items.map(({product,id,qty}) => `<article class="cart-item">
     <div><strong>${escape(product?.name || 'Producto retirado')}</strong><p>${product ? usd(product.price)+' por unidad' : 'Retíralo para continuar.'}</p></div>
-    <div class="stepper">${button('−','remove-one',id,'icon-button')}<span>${qty}</span>${product ? button('+','add-one',id,'icon-button') : ''}</div>
+    <div class="stepper">${button('−','remove-one',id,'icon-button','Quitar una unidad de '+(product?.name || 'este producto'))}<span>${qty}</span>${product ? button('+','add-one',id,'icon-button','Añadir una unidad de '+product.name) : ''}</div>
   </article>`).join('')}</div>
   ${state.dashboard?.profile.role === 'cliente' ? `<form data-form="checkout">
     ${select('Forma de entrega','method',[{id:'retiro',name:'Retiro'},...(zones.length ? [{id:'domicilio',name:'Entrega a domicilio'}] : [])],state.checkout.method)}

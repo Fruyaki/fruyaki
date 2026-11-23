@@ -21,8 +21,8 @@ export const statusName = value => ({
 })[value] || value;
 export const badge = value => `<span class="badge badge-${escape(value)}">${escape(statusName(value))}</span>`;
 
-export function button(label, action, id = '', className = '') {
-  return `<button type="button" class="button ${className}" data-action="${action}" data-id="${escape(id)}">${escape(label)}</button>`;
+export function button(label, action, id = '', className = '', accessibleName = '') {
+  return `<button type="button" class="button ${className}" data-action="${action}" data-id="${escape(id)}" ${accessibleName ? `aria-label="${escape(accessibleName)}"` : ''}>${escape(label)}</button>`;
 }
 
 export function field(label, name, options = {}) {
@@ -47,7 +47,7 @@ export function field(label, name, options = {}) {
 }
 
 export function select(label, name, options, value = '', { required = true, disabled = false } = {}) {
-  return `<label>${escape(label)}<select name="${name}" ${required ? 'required' : ''} ${disabled ? 'disabled' : ''}>
+  return `<label>${escape(label)}<select aria-label="${escape(label)}" name="${name}" ${required ? 'required' : ''} ${disabled ? 'disabled' : ''}>
     <option value="">Selecciona una opción</option>${options.map(item =>
       `<option value="${escape(item.id)}" ${item.id === value ? 'selected' : ''}>${escape(item.name)}</option>`
     ).join('')}
