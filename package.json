@@ -1,0 +1,19 @@
+{
+  "name": "fruyaki",
+  "version": "1.0.0",
+  "description": "Tienda e inventario de Fruyaki",
+  "scripts": {
+    "test": "node --test tests/database.test.mjs",
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "type": "module",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.17",
+    "vite": "^8.3.8",
+    "wrangler": "^4.166.0"
+  }
+}
