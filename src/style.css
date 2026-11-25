@@ -166,7 +166,7 @@ td small{color:var(--muted)}
 .badge-confirmado,.badge-en_produccion{background:#f2e0eb;color:#6d345d}
 .badge-listo,.badge-entregado,.badge-recibido,.badge-elaborado{background:#deeee4;color:#27513d}
 .badge-en_entrega{background:#e6ebf4;color:#394e76}
-.badge-cancelado{background:#f6e1e4;color:#862e42}
+.badge-cancelado,.badge-rechazado{background:#f6e1e4;color:#862e42}
 .row-actions{display:flex;flex-wrap:wrap;gap:.32rem}
 .row-actions button+button{margin:0}
 dialog{width:min(540px,calc(100% - 1.7rem));max-height:calc(100dvh - 1.7rem);border:1px solid #ddc5cb;border-radius:.9rem;padding:0;background:var(--paper);color:var(--ink);box-shadow:0 18px 90px #40192356}

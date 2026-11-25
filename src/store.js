@@ -106,7 +106,7 @@ function ordersPage(dashboard) {
       <div class="order-heading"><div><h2>Pedido #${order.number}</h2><p>${date(order.created_at)} · ${escape(statusName(order.method))}</p></div>${badge(order.status)}</div>
       <ul class="line-list">${order.lines.map(line => `<li><span>${line.qty} × ${escape(line.name)}</span><strong>${usd(line.price*line.qty)}</strong></li>`).join('')}
       ${order.method==='domicilio' ? `<li><span>Entrega · ${escape(order.zone)}</span><strong>${usd(order.delivery_fee)}</strong></li>` : ''}</ul>
-      <p>${order.due ? 'Fecha acordada · '+date(order.due) : 'A la espera de la confirmación de Fruyaki.'}</p>
+      ${order.due ? '<p>Fecha acordada · '+date(order.due)+'</p>' : order.status==='pendiente' ? '<p>A la espera de la confirmación de Fruyaki.</p>' : ''}
       <div class="order-total"><span>${order.payment ? 'Pago recibido' : 'Total'}</span><strong>${usd(order.total)}</strong></div>
       <details><summary>Historial del pedido</summary><ul>${order.history.map(entry => `<li>${escape(statusName(entry.status))} · ${date(entry.date)}</li>`).join('')}</ul></details>
     </article>`).join('') : '<p class="catalog-empty">Todavía no tienes pedidos.</p>'}

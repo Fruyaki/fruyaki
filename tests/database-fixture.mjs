@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 export const people = {
@@ -26,8 +26,9 @@ export async function database() {
     grant usage on schema storage to authenticated;
     grant insert on storage.objects to authenticated;
   `);
-  for (const filename of ['202611230001_fruyaki.sql']) {
-    await db.exec(await readFile(new URL('../supabase/migrations/'+filename,import.meta.url),'utf8'));
+  const migrations = new URL('../supabase/migrations/',import.meta.url);
+  for (const filename of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
+    await db.exec(await readFile(new URL(filename,migrations),'utf8'));
   }
   for (const [name,id] of Object.entries(people)) {
     await db.query('insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values ($1,$2,now(),$3)',[id,name+'@example.invalid',{name:'Prueba '+name}]);

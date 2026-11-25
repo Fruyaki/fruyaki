@@ -28,36 +28,43 @@ test('compras, dos tipos de producción, empaque, pedidos, cobro e historial',as
   await assert.rejects(() => call(db,'buyer','operate',['material',{}]),/permission denied/);
   await assert.rejects(() => call(db,'buyer','bootstrap',['buyer@example.invalid']),/permission denied/);
   await assert.rejects(() => call(db,null,'dashboard'),/permission denied/);
-  await admin('material',{name:'Insumo de prueba',kind:'ingrediente',minimum:'250'});
-  await admin('material',{name:'Mermelada de prueba',kind:'mermelada',minimum:'0'});
+  for (const action of ['product','zone','team','confirm','reassign','status','pay']) {
+    await assert.rejects(() => maker(action,{}),/Tu rol/);
+  }
+  for (const action of ['material','supplier','purchase','receive','adjust','recipe','plan','edit_plan','start','finish','pack']) {
+    await assert.rejects(() => sales(action,{}),/Tu rol/);
+  }
+  await maker('material',{name:'Insumo de prueba',kind:'ingrediente',minimum:'250'});
+  await maker('material',{name:'Mermelada de prueba',kind:'mermelada',minimum:'0'});
   const material=(await panel()).materials.find(row => row.kind==='ingrediente').id;
   const jam=(await panel()).materials.find(row => row.kind==='mermelada').id;
-  await admin('supplier',{name:'Proveedor de prueba',contact:''});
-  const supplier=(await panel()).suppliers[0].id;
-  await admin('purchase',{supplier,material,grams:'1000',total:'5',date:today});
+  await maker('supplier',{name:'Proveedor de prueba',contact:''});
+  const supplier=(await panel('maker')).suppliers[0].id;
+  await maker('purchase',{supplier,material,grams:'1000',total:'5',date:today});
   assert.equal(await getStock(material),0);
-  const receipt=(await panel()).purchases[0].id;
-  await admin('receive',{id:receipt});
+  const receipt=(await panel('maker')).purchases[0].id;
+  await maker('receive',{id:receipt});
   await assert.rejects(() => admin('receive',{id:receipt}),/ya fue recibida/);
   await admin('purchase',{supplier,material,grams:'500',total:'5',date:today});
   await admin('receive',{id:(await panel()).purchases.find(row => !row.received_at).id});
   const ingredient=(await panel()).materials.find(row => row.id===material);
   assert.equal(ingredient.grams,1500);
   assert.equal(ingredient.unit_cost,0.006666667);
-  assert.equal((await panel('maker')).materials[0].unit_cost,undefined);
+  assert.equal((await panel('maker')).materials.find(row => row.id===material).unit_cost,ingredient.unit_cost);
+  assert.equal((await panel('maker')).zones,undefined);
 
   await admin('product',{code:'PRB',name:'Dorayaki de prueba',flavor:'Fruta de prueba',price:'2.50',active:true});
   await admin('zone',{name:'Barrio de prueba',fee:'1.25',active:true});
   const product=(await panel()).products[0].id;
   const zone=(await panel()).zones[0].id;
-  await admin('recipe',{name:'Mermelada prevista',material:jam,yield:'100',components:[{id:material,grams:'250'}]});
-  await admin('recipe',{name:'Dorayakis previstos',product,yield:'5',components:[{id:material,grams:'100'},{id:jam,grams:'50'}]});
+  await maker('recipe',{name:'Mermelada prevista',material:jam,yield:'100',components:[{id:material,grams:'250'}]});
+  await maker('recipe',{name:'Dorayakis previstos',product,yield:'5',components:[{id:material,grams:'100'},{id:jam,grams:'50'}]});
   const jamRecipe=(await panel()).recipes.find(row => row.material_id).id;
   const dorayakiRecipe=(await panel()).recipes.find(row => row.product_id).id;
-  await admin('plan',{recipe:jamRecipe,responsible:people.maker,date:today,quantity:'200'});
+  await maker('plan',{recipe:jamRecipe,responsible:people.admin,date:today,quantity:'200'});
   let lot=(await panel()).lots.find(row => row.material_id);
   assert.equal(lot.required[0].grams,500);
-  await admin('edit_plan',{id:lot.id,responsible:people.maker,date:today,quantity:'160'});
+  await maker('edit_plan',{id:lot.id,responsible:people.admin,date:today,quantity:'160'});
   lot=(await panel()).lots.find(row => row.material_id);
   assert.equal(lot.required[0].grams,400);
   await maker('start',{id:lot.id});
@@ -79,17 +86,28 @@ test('compras, dos tipos de producción, empaque, pedidos, cobro e historial',as
   assert.equal(order.email,null);
   assert.equal((await panel('other')).orders.length,0);
   assert.equal((await panel('maker')).orders,undefined);
-  assert.equal((await panel('sales')).materials,undefined);
-  assert.equal((await panel('sales')).orders[0].payment,null);
+  const salesPanel=await panel('sales');
+  for (const key of ['materials','suppliers','purchases','inventory','recipes','lots','zones','team']) {
+    assert.equal(salesPanel[key],undefined);
+  }
+  assert.equal(salesPanel.orders[0].payment,null);
   await assert.rejects(() => sales('pay',{id:order.id,amount:'16.25',method:'transferencia'}),/Confirma/);
   await assert.rejects(() => sales('confirm',{id:order.id,date:today}),/Faltan/);
   await sales('confirm',{id:order.id,date:tomorrow});
+  await assert.rejects(() => sales('status',{id:order.id,status:'rechazado'}),/cambio de estado/);
   assert.equal((await panel('buyer')).orders[0].status,'en_produccion');
   assert.ok((await panel('buyer')).notices.some(n => n.message.includes('confirmado')));
   await assert.rejects(() => admin('edit_plan',{id:dorayakiLot.id,responsible:people.maker,date:tomorrow,quantity:'5'}),/afecta pedidos/);
   const anotherPlaced=await place('other',product,5);
   const otherOrder=(await panel('other')).orders.find(row => row.number===anotherPlaced.number);
   await assert.rejects(() => sales('confirm',{id:otherOrder.id,date:tomorrow}),/Faltan/);
+  await sales('status',{id:otherOrder.id,status:'rechazado'});
+  const rejectedPanel=await panel('other');
+  assert.equal(rejectedPanel.orders[0].status,'rechazado');
+  assert.deepEqual(rejectedPanel.orders[0].history.map(row => row.status),['pendiente','rechazado']);
+  assert.ok(rejectedPanel.notices.some(n => n.message.includes('rechazado')));
+  await assert.rejects(() => sales('confirm',{id:otherOrder.id,date:tomorrow}),/estado/);
+  await assert.rejects(() => sales('pay',{id:otherOrder.id,amount:'12.50',method:'transferencia'}),/Confirma/);
   assert.equal((await panel()).lots.find(row => row.id===dorayakiLot.id).reserved,6);
   await assert.rejects(() => sales('status',{id:order.id,status:'listo'}),/unidades empacadas/);
 
@@ -127,10 +145,9 @@ test('compras, dos tipos de producción, empaque, pedidos, cobro e historial',as
   const notice=(await panel('buyer')).notices[0];
   await as('buyer','read_notice',{notice:notice.id});
   assert.equal((await panel('buyer')).notices[0].seen,true);
-  await assert.rejects(() => maker('adjust',{id:jam,grams:'50',note:'Prueba no autorizada'}),/Tu rol/);
-  await admin('adjust',{id:jam,grams:'50',note:'Conteo de prueba'});
+  await maker('adjust',{id:jam,grams:'50',note:'Conteo de prueba'});
   assert.equal(await getStock(jam),50);
-  assert.ok((await panel()).inventory.some(row => row.kind==='correccion' && row.delta===15));
+  assert.ok((await panel('maker')).inventory.some(row => row.kind==='correccion' && row.delta===15 && row.actor===people.maker));
 
   const competing=await Promise.all([place('buyer',product,4),place('other',product,4)]);
   const candidates=(await panel()).orders.filter(row => competing.some(testOrder => row.number===testOrder.number));

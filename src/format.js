@@ -11,7 +11,7 @@ export const today = () => new Intl.DateTimeFormat('en-CA',{
 }).format(new Date());
 export const statusName = value => ({
   pendiente:'Pendiente', confirmado:'Confirmado', en_produccion:'En producción', elaborado:'Elaborado',
-  listo:'Listo', en_entrega:'En entrega', entregado:'Entregado', cancelado:'Cancelado',
+  listo:'Listo', en_entrega:'En entrega', entregado:'Entregado', cancelado:'Cancelado', rechazado:'Rechazado',
   recibido:'Recibido', administracion:'Administración', produccion:'Producción', ventas:'Ventas',
   cliente:'Cliente', inactivo:'Inactivo', transferencia:'Transferencia', tarjeta:'Tarjeta',
   domicilio:'A domicilio', retiro:'Retiro', ingrediente:'Ingrediente', mermelada:'Mermelada',

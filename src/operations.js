@@ -119,12 +119,17 @@ export function operation(action,id,data) {
             ${lot.actual_inputs ? ' · '+grams(lot.actual_inputs.find(item => item.id===row.id)?.grams)+' g utilizados' : ''}</strong></li>`).join('')}</ul>`};
     case 'confirm':
     case 'reassign':
-      return form(action==='confirm' ? 'Confirmar pedido #'+order.number : 'Reasignar pedido #'+order.number,action,
+      return form(action==='confirm' ? 'Aceptar pedido #'+order.number : 'Reasignar pedido #'+order.number,action,
         '<p>Se utilizarán primero las unidades disponibles. Si faltan, se apartarán unidades de lotes previstos hasta la fecha seleccionada.</p>'+
         field('Fecha acordada de entrega o retiro','date',{type:'date',min:today(),value:order.due >= today() ? order.due : today()}),id,
-        action==='confirm' ? 'Confirmar y apartar' : 'Reasignar unidades');
+        action==='confirm' ? 'Aceptar y apartar' : 'Reasignar unidades');
     case 'order-status': {
       const [orderId,status] = id.split('|');
+      if (status==='rechazado') {
+        const rejectedOrder = find(data,'orders',orderId);
+        return form('Rechazar pedido #'+rejectedOrder.number,'status',
+          '<p>El cliente verá el estado Rechazado en Mis pedidos.</p>'+hidden('status',status),orderId,'Confirmar rechazo');
+      }
       return form(status==='cancelado' ? 'Cancelar pedido' : 'Actualizar pedido','status',
         `<p>El pedido quedará como <strong>${escape(statusName(status).toLowerCase())}</strong>.${status==='cancelado' ? ' Se liberarán las unidades apartadas.' : ''}</p>`+hidden('status',status),
         orderId,status==='cancelado' ? 'Confirmar cancelación' : 'Guardar estado');
@@ -137,7 +142,9 @@ export function operation(action,id,data) {
     case 'invite':
       return form('Invitar a una persona',action,
         field('Nombre','name',{length:120})+field('Correo electrónico','email',{type:'email',length:254})+
-        select('Acceso','role',options([['produccion','Producción'],['ventas','Ventas']])),id,'Enviar invitación');
+        select('Acceso','role',options([['produccion','Producción'],['ventas','Ventas']]))+
+        '<p class="muted"><strong>Producción</strong> gestiona compras, inventario, recetas, lotes y empaque.</p>'+
+        '<p class="muted"><strong>Ventas</strong> acepta o rechaza pedidos, coordina entregas y registra cobros.</p>',id,'Enviar invitación');
     case 'team': {
       const person = find(data,'team',id);
       return form('Cambiar acceso del personal',action,`<p>${escape(person.name)}</p>`+

@@ -3,7 +3,7 @@ import { brand } from './store.js';
 
 const sections = [
   ['dashboard','Resumen','⌂',['administracion','produccion','ventas']],
-  ['supply','Compras e inventario','▤',['administracion']],
+  ['supply','Compras e inventario','▤',['administracion','produccion']],
   ['production','Producción y empaque','◫',['administracion','produccion']],
   ['orders','Pedidos y ventas','▧',['administracion','ventas']],
   ['configuration','Configuración','⚙',['administracion']],
@@ -12,6 +12,7 @@ const sections = [
 const settingsTabs = [['products','Productos'],['zones','Barrios de entrega'],['people','Personal']];
 const supplyTabs = [['materials','Inventario'],['suppliers','Proveedores'],['purchases','Compras'],['history','Movimientos']];
 const productionTabs = [['lots','Órdenes y lotes'],['recipes','Recetas'],['packages','Empaque']];
+const salesTabs = [['orders','Pedidos'],['payments','Cobros']];
 
 export function tabs(options, active) {
   return `<div class="tabs" aria-label="Secciones">${options.map(([id,label]) =>
@@ -28,21 +29,23 @@ const add = (label,action) => button(label,action,'','primary');
 const empty = title => `<p class="empty-inline">${title}</p>`;
 
 export function panel(state) {
-  const {dashboard:data, page, tab} = state;
+  const {dashboard:data, tab} = state;
   const {role,name:person} = data.profile;
+  const allowedSections = sections.filter(section => section[3].includes(role));
+  const page = allowedSections.some(section => section[0]===state.page) ? state.page : 'dashboard';
   const unread = data.notices.filter(n => !n.seen).length;
   const pages = {
     dashboard: () => overview(data),
     supply: () => supply(data,tab),
     production: () => production(data,tab),
-    orders: () => orders(data),
+    orders: () => orders(data,tab),
     configuration: () => settings(data,tab),
     notices: () => head('Centro de notificaciones','Avisos')+card('Actividad reciente',noticeList(data))
   };
   return `<div class="panel-layout">
     <aside class="sidebar">
       <button class="brand-button" data-action="panel">${brand}</button>
-      <nav aria-label="Panel interno">${sections.filter(section => section[3].includes(role)).map(([key,label,symbol]) =>
+      <nav aria-label="Panel interno">${allowedSections.map(([key,label,symbol]) =>
         `<button type="button" data-action="panel-page" data-id="${key}" ${page===key ? 'aria-current="page"' : ''}>
           <span class="nav-symbol" aria-hidden="true">${symbol}</span>${label}${key==='notices' && unread ? `<b>${unread}</b>` : ''}</button>`
       ).join('')}</nav>
@@ -104,27 +107,25 @@ function supply(data,selected) {
 
 function production(data, selected) {
   const tab = selected || 'lots';
-  const admin = data.profile.role==='administracion';
   const body = {
     lots: () => card('Órdenes y lotes',table(['Lote','Producto','Fecha','Responsable','Cantidades','Estado','Acciones'],data.lots.map(row => {
-      const canEdit = admin || row.responsible===data.profile.id;
       const unit = row.material_id ? ' g' : ' un.';
       const label = row.material_id ? name(data,'materials',row.material_id) : name(data,'products',row.product_id);
-      const start = row.status==='pendiente' && canEdit ? edit('Iniciar','start',row.id) : '';
-      const finish = row.status!=='elaborado' && canEdit ? edit('Registrar elaboración','finish',row.id) : '';
+      const start = row.status==='pendiente' ? edit('Iniciar','start',row.id) : '';
+      const finish = row.status!=='elaborado' ? edit('Registrar elaboración','finish',row.id) : '';
       const pack = row.product_id && row.status==='elaborado' && row.actual>row.packed ? edit('Empacar','pack',row.id) : '';
-      const revise = admin && row.status==='pendiente' ? edit('Reprogramar','edit_plan',row.id) : '';
+      const revise = row.status==='pendiente' ? edit('Reprogramar','edit_plan',row.id) : '';
       return ['#'+row.number,label,date(row.date),name(data,'team',row.responsible),
         `<div>Plan: ${grams(row.planned)}${unit}</div>`+(row.status==='elaborado' ? `<div>Real: ${grams(row.actual)}${unit}</div>` : '')+
         (row.product_id ? `<div>Disponible: ${row.available} un.</div>` : ''),badge(row.status),
         '<div class="row-actions">'+edit('Ver lote','lot-detail',row.id)+start+finish+pack+revise+'</div>'
       ];
-    }), 'Todavía no hay órdenes de producción.'),admin ? add('Nueva orden','plan') : ''),
+    }), 'Todavía no hay órdenes de producción.'),add('Nueva orden','plan')),
     recipes: () => card('Recetas registradas',table(['Receta','Elabora','Rendimiento','Ingredientes'],data.recipes.map(row => [
       escape(row.name),row.material_id ? name(data,'materials',row.material_id) : name(data,'products',row.product_id),
       grams(row.yield_qty)+(row.material_id ? ' g' : ' un.'),
       row.components.map(component => `${escape(component.name)} · ${grams(component.grams)} g`).join('<br>')
-    ])),admin ? add('Nueva receta','recipe') : ''),
+    ])),add('Nueva receta','recipe')),
     packages: () => card('Empaque y almacenamiento',table(['Lote de origen','Fecha','Unidades','Presentación','Ubicación'],data.packages.map(row => [
       '#'+(byId(data,'lots',row.lot_id)?.number || ''),date(row.packed_at),row.qty,escape(row.presentation),escape(row.location)
     ])) + '<p class="muted">Para empacar, abre un lote elaborado desde Órdenes y lotes.</p>')
@@ -132,7 +133,18 @@ function production(data, selected) {
   return head('Elaboración y almacenamiento','Producción y empaque')+tabs(productionTabs,tab)+body[tab]();
 }
 
-function orders(data) {
+function pendingOrderActions(order) {
+  return order.status==='pendiente'
+    ? edit('Aceptar pedido','confirm',order.id)+button('Rechazar pedido','order-status',order.id+'|rechazado','danger small')
+    : '';
+}
+
+function canRecordPayment(order) {
+  return !order.payment && ['confirmado','en_produccion','listo','en_entrega','entregado'].includes(order.status);
+}
+
+function orders(data,selected) {
+  const tab = selected || 'orders';
   const entries = list(data,'orders');
   const paid = entries.filter(order => order.payment);
   const total = paid.reduce((sum,order) => sum+Number(order.payment.amount),0);
@@ -140,13 +152,23 @@ function orders(data) {
     ['Pendientes de confirmar',entries.filter(order => order.status==='pendiente').length],
     ['Pagos recibidos',paid.length],['Total cobrado',usd(total)]
   ];
-  return head('Atención y cobros','Pedidos y ventas',button('Actualizar','refresh','','secondary'))+
-    `<div class="metrics">${summaries.map(([label,value]) => `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`+
-    card('Pedidos registrados',table(['Pedido','Cliente','Entrega','Importe','Estado','Pago','Acciones'],entries.map(row => [
+  const body = tab==='payments'
+    ? card('Pendientes de cobro',table(['Pedido','Cliente','Importe','Acciones'],entries.filter(canRecordPayment).map(row => [
+      '#'+row.number,escape(row.customer_name),usd(row.total),
+      '<div class="row-actions">'+edit('Registrar pago','pay',row.id)+edit('Ver pedido','order-detail',row.id)+'</div>'
+    ]),'Cuando aceptes un pedido, podrás registrar aquí el pago recibido.'))+
+    card('Cobros registrados',table(['Pedido','Cliente','Importe','Medio de pago','Fecha'],paid.map(row => [
+      '#'+row.number,escape(row.customer_name),usd(row.payment.amount),escape(statusName(row.payment.method)),date(row.payment.received_at)
+    ]),'Todavía no hay cobros registrados.'))
+    : card('Pedidos registrados',table(['Pedido','Cliente','Entrega','Importe','Estado','Pago','Acciones'],entries.map(row => [
       `<strong>#${row.number}</strong><br><small>${date(row.created_at)}</small>`,escape(row.customer_name),
       escape(statusName(row.method))+(row.due ? '<br><small>'+date(row.due)+'</small>' : ''),
-      usd(row.total),badge(row.status),row.payment ? 'Cobrado' : 'Pendiente', edit('Ver pedido','order-detail',row.id)
-    ])));
+      usd(row.total),badge(row.status),row.payment ? 'Cobrado' : canRecordPayment(row) ? 'Pendiente' : '—',
+      '<div class="row-actions">'+edit('Ver pedido','order-detail',row.id)+pendingOrderActions(row)+'</div>'
+    ]),'Aquí aparecerán los pedidos de la tienda para que puedas aceptarlos o rechazarlos.'));
+  return head('Atención y cobros','Pedidos y ventas',button('Actualizar','refresh','','secondary'))+
+    tabs(salesTabs,tab)+
+    `<div class="metrics">${summaries.map(([label,value]) => `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`).join('')}</div>`+body;
 }
 
 function settings(data,selected) {
@@ -187,10 +209,9 @@ export function orderDetail(data,id) {
     listo:order.method==='retiro' ? ['entregado'] : ['en_entrega'],
     en_entrega:['entregado']
   }[order.status] || [];
-  const cancel = !order.payment && ['pendiente','confirmado','en_produccion','listo'].includes(order.status);
-  const confirm = order.status==='pendiente' ? edit('Confirmar pedido','confirm',id) : '';
+  const cancel = !order.payment && ['confirmado','en_produccion','listo'].includes(order.status);
   const reassign = ['confirmado','en_produccion'].includes(order.status) ? edit('Reasignar disponibilidad','reassign',id) : '';
-  const pay = !order.payment && !['pendiente','cancelado'].includes(order.status) ? edit('Registrar pago','pay',id) : '';
+  const pay = canRecordPayment(order) ? edit('Registrar pago','pay',id) : '';
   return `<div class="order-heading"><div><strong>${escape(order.customer_name)}</strong><p>${escape(statusName(order.method))}${order.zone ? ' · '+escape(order.zone) : ''}</p></div>${badge(order.status)}</div>
     <p>Correo: ${escape(order.email || '—')}</p>
     ${order.address ? `<p>Dirección: ${escape(order.address)}</p>` : ''}
@@ -198,8 +219,8 @@ export function orderDetail(data,id) {
     <ul class="line-list">${order.lines.map(line => `<li><span>${line.qty} × ${escape(line.name)}</span><strong>${usd(line.price*line.qty)}</strong></li>`).join('')}
     ${order.method==='domicilio' ? `<li><span>Costo de entrega</span><strong>${usd(order.delivery_fee)}</strong></li>` : ''}</ul>
     <div class="order-total"><span>Total</span><strong>${usd(order.total)}</strong></div>
-    <p>${order.payment ? 'Pago recibido · '+escape(statusName(order.payment.method))+' · '+date(order.payment.received_at) : 'Pago pendiente'}</p>
-    <div class="row-actions">${confirm}${reassign}${pay}${possible.map(status => button('Marcar '+statusName(status).toLowerCase(),'order-status',id+'|'+status,'secondary small')).join('')}
+    ${order.payment ? '<p>Pago recibido · '+escape(statusName(order.payment.method))+' · '+date(order.payment.received_at)+'</p>' : pay ? '<p>Pago pendiente</p>' : ''}
+    <div class="row-actions">${pendingOrderActions(order)}${reassign}${pay}${possible.map(status => button('Marcar '+statusName(status).toLowerCase(),'order-status',id+'|'+status,'secondary small')).join('')}
     ${cancel ? button('Cancelar pedido','order-status',id+'|cancelado','danger small') : ''}</div>
     <details><summary>Historial del pedido</summary><ul>${order.history.map(entry => `<li>${escape(statusName(entry.status))} · ${date(entry.date)}</li>`).join('')}</ul></details>`;
 }

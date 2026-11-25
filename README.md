@@ -9,19 +9,19 @@ Tienda y panel de trabajo para dorayakis de machica con mermeladas artesanales. 
 3. En **Producción y empaque**, registra una receta por preparación. Indica el rendimiento de un lote y los gramos de cada ingrediente. Crea una orden con fecha, cantidad y responsable. La orden conserva el cálculo original de la receta.
 4. Producción registra lo que realmente consumió y obtuvo. Una mermelada elaborada queda disponible como ingrediente. Los dorayakis elaborados se ofrecen para entrega inmediata después del empaque. Para empacar, abre el lote y registra la cantidad, la presentación y la ubicación.
 5. El cliente crea su cuenta, confirma el correo, agrega sabores al carrito y elige retiro o entrega. Puede seguir el estado y los avisos en **Mis pedidos**.
-6. En **Pedidos y ventas**, abre el pedido y confirma la fecha. El sistema aparta la cantidad de lotes empacados o de lotes programados a tiempo. Si una elaboración rinde menos, usa **Reasignar disponibilidad** desde el pedido para buscar otro lote o acordar una nueva fecha. Para marcar el pedido como listo ya deben estar empacadas las unidades apartadas.
-7. Usa el correo del pedido para acordar los datos de retiro, entrega o pago si hace falta. Registra el cobro únicamente cuando recibas el importe completo. Para tarjeta, Fruyaki necesita un medio de cobro externo. En **Pedidos y ventas** puedes ver el total recibido y el historial de cada pedido.
+6. En **Pedidos y ventas → Pedidos**, pulsa **Aceptar pedido** y confirma la fecha, o pulsa **Rechazar pedido** si no puedes atenderlo. Al aceptar, el sistema aparta unidades de lotes empacados o programados a tiempo. Si una elaboración rinde menos, usa **Reasignar disponibilidad** desde el pedido para buscar otro lote o acordar una nueva fecha. Para marcar el pedido como listo ya deben estar empacadas las unidades apartadas.
+7. Usa el correo del pedido para acordar los datos de retiro, entrega o pago si hace falta. En **Pedidos y ventas → Cobros**, registra el pago cuando recibas el importe completo y consulta los cobros anteriores. Para tarjeta, Fruyaki necesita un medio de cobro externo.
 8. En **Configuración → Personal**, invita a cada persona con acceso de producción o ventas. La persona elige su contraseña desde el enlace que recibe. Puedes cambiar o desactivar su acceso desde la misma lista.
 
-Los pedidos siguen los estados Pendiente, Confirmado, En producción, Listo, En entrega, Entregado y Cancelado. En un retiro, el estado puede pasar de Listo directamente a Entregado. La cancelación de un pedido sin pago libera su reserva. Los reembolsos quedan fuera de esta versión. Por eso conviene registrar el pago cuando la fecha y las unidades estén confirmadas. Si un pedido ya pagado necesita reembolso, el administrador debe atenderlo antes de operar un ajuste sobre sus registros.
+Los pedidos aceptados pasan de Pendiente a Confirmado y pueden avanzar a En producción, Listo, En entrega y Entregado. En un retiro, el estado puede pasar de Listo directamente a Entregado. Solo se puede rechazar un pedido pendiente. El cliente ve el estado Rechazado en su historial y recibe un aviso en la tienda. La cancelación de un pedido sin pago libera su reserva. Los reembolsos quedan fuera de esta versión. Por eso conviene registrar el pago cuando la fecha y las unidades estén confirmadas. Si un pedido ya pagado necesita reembolso, el administrador debe atenderlo antes de operar un ajuste sobre sus registros.
 
 ## Accesos
 
 | Acceso | Permisos |
 | --- | --- |
 | Administración | Productos, barrios, equipo, insumos, compras, recetas, órdenes, empaque, pedidos, pagos y movimientos. |
-| Producción | Insumos, recetas y lotes. Puede actualizar las órdenes que se le asignen y registrar el empaque. |
-| Ventas | Pedidos, datos necesarios para atenderlos, fechas de entrega, estados, pagos y avisos relacionados. |
+| Producción | Insumos, proveedores, compras y recepciones, correcciones y movimientos de inventario, recetas, órdenes, elaboración y empaque. Al empacar un producto publicado, sus unidades libres aparecen como disponibles en la tienda. |
+| Ventas | Aceptación y rechazo de pedidos, fechas, reservas, seguimiento de entrega, cobros y avisos relacionados. |
 | Cliente | Catálogo, carrito, pedidos propios y avisos sobre esos pedidos. |
 
 Las correcciones y recepciones dejan un historial. El costo por gramo se calcula con el valor de las existencias y de la compra recibida. El costo de elaborar mermelada pasa al inventario de mermeladas cuando se registra su rendimiento. El resumen de ventas suma los cobros recibidos. Los pedidos pendientes quedan fuera de ese total.
