@@ -47,6 +47,7 @@ a{color:var(--wine)}
 .header-inner{min-height:83px;display:flex;align-items:center;justify-content:space-between;gap:1.2rem}
 .header-inner nav{display:flex;gap:.5rem;align-items:center}
 .nav-link{border:0;border-radius:.55rem;background:none;padding:.72rem .75rem;color:var(--wine);font-size:.92rem;font-weight:650}
+.nav-link[aria-current=page]{background:var(--rose)}
 .button.basket-button{border-color:#e7c9cf;background:#f8eded;padding-inline:1.08rem}
 .button.basket-button:hover{background:#f1dee2}
 .hero{background:#f5e7e1;overflow:hidden;border-bottom:1px solid #edddd5}
@@ -106,6 +107,10 @@ a{color:var(--wine)}
 .shop-footer{background:#f1e5e1;border-top:1px solid #e7d7d4;padding:1.7rem 0;color:#65384a}
 .shop-footer .shell{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .shop-footer p{font-size:.86rem}
+.about-page{padding:clamp(2.5rem,7vw,5rem) 0;min-height:60vh}
+.about-page h1{font-size:clamp(2.5rem,6vw,4.25rem);color:var(--wine-dark);margin-bottom:1.25rem}
+.about-page p{max-width:48ch;color:var(--muted)}
+.about-page .button{margin-top:1.5rem}
 .customer-orders{padding:3rem 0 4rem;min-height:60vh}
 .customer-order{background:var(--paper);border:1px solid var(--line);padding:1.2rem;border-radius:.8rem;margin-bottom:1rem}
 .customer-order h2{font-size:1.55rem}
@@ -210,12 +215,11 @@ summary{cursor:pointer;font-weight:650;color:var(--wine)}
 }
 @media(max-width:670px){
   .shell{width:calc(100% - 32px)}
-  .header-inner{min-height:66px;gap:.35rem}
+  .header-inner{min-height:66px;gap:.35rem;flex-wrap:wrap;padding:.6rem 0}
   .brand{font-size:1.78rem}
   .brand small{font-size:.45rem;letter-spacing:.13em}
-  .header-inner nav{gap:.15rem}
-  .header-inner nav .nav-link{display:none}
-  .header-inner nav .button{font-size:.82rem;padding:.56rem .56rem}
+  .header-inner nav{gap:.15rem;flex-wrap:wrap}
+  .header-inner nav :is(.button,.nav-link){font-size:.82rem;padding:.56rem;min-height:42px}
   .hero-inner{display:block;min-height:auto}
   .hero-copy{padding:2.6rem .1rem .3rem}
   .hero h1{font-size:clamp(3.3rem,11vw,5rem)}

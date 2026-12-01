@@ -203,6 +203,10 @@ document.addEventListener('click',async event => {
   try {
     switch(action) {
       case 'shop': navigate('shop'); break;
+      case 'about':
+        navigate('about');
+        document.querySelector('#sobre-nosotros')?.focus({preventScroll:true});
+        break;
       case 'catalog':
         if (state.page!=='shop') navigate('shop');
         document.querySelector('#catalogo')?.scrollIntoView({behavior:'smooth'});
