@@ -15,13 +15,23 @@ export function store(state) {
       <button class="brand-button" data-action="shop" aria-label="Inicio de Fruyaki">${brand}</button>
       <nav aria-label="Tienda">
         <button class="nav-link" data-action="catalog">Catálogo</button>
+        <button class="nav-link" data-action="about" ${page === 'about' ? 'aria-current="page"' : ''}>Sobre nosotros</button>
         ${button(navLabel,navigation,'','quiet')}
         ${button('Carrito ('+cartSize+')','cart','','basket-button')}
       </nav>
     </div></header>
-    <main>${page === 'orders-page' ? ordersPage(dashboard) : storefront(catalog,state.loading,state.catalogError)}</main>
+    <main>${page === 'about' ? aboutPage() : page === 'orders-page' ? ordersPage(dashboard) : storefront(catalog,state.loading,state.catalogError)}</main>
     <footer class="shop-footer"><div class="shell"><div>${brand}</div><p>Quito, Ecuador<br>Retiro y entrega en el norte de Quito</p>${user ? button('Cerrar sesión','logout','','quiet') : button('Acceso del personal','login','','quiet')}</div></footer>
   </div>`;
+}
+
+function aboutPage() {
+  return `<section class="about-page shell" aria-labelledby="sobre-nosotros">
+    <h1 id="sobre-nosotros" tabindex="-1">Sobre nosotros</h1>
+    <p>Somos Fruyaki. Elaboramos en Quito dorayakis de machica y los rellenamos con mermeladas artesanales de fruta.</p>
+    <p>Puedes hacer tu pedido en línea para retirarlo o recibirlo a domicilio en el norte de Quito.</p>
+    ${button('Ver catálogo','catalog','','primary')}
+  </section>`;
 }
 
 function storefront(catalog, loading, error) {
